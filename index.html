@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معمل الصياد للتحاليل الطبية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            direction: rtl;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Light Mode Classes */
+        body.light {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        .light .card {
+            background-color: #ffffff;
+            color: #1f2937;
+        }
+
+        .light .header {
+            background-color: #ffffff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .light .section-heading {
+            color: #1e40af;
+        }
+
+        .light .sub-heading {
+            color: #1d4ed8;
+        }
+
+        .light .bg-gray-50 {
+            background-color: #f9fafb;
+        }
+
+        .light .border-gray-300 {
+            border-color: #d1d5db;
+        }
+
+        /* Dark Mode Classes */
+        body.dark {
+            background-color: #121212;
+            color: #e5e7eb;
+        }
+
+        .dark .card {
+            background-color: #1f2937;
+            color: #e5e7eb;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .dark .header {
+            background-color: #1f2937;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .dark .section-heading {
+            color: #93c5fd;
+        }
+
+        .dark .sub-heading {
+            color: #60a5fa;
+        }
+
+        .dark .bg-gray-50 {
+            background-color: #1f2937;
+        }
+
+        .dark .border-gray-300 {
+            border-color: #4b5563;
+        }
+
+        /* Common for both modes */
+        .theme-toggle-btn {
+            padding: 0.5rem;
+            /* p-2 */
+            border-radius: 9999px;
+            /* rounded-full */
+            transition-property: color, background-color;
+            /* transition-colors */
+            transition-duration: 300ms;
+            /* duration-300 */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle-btn .sun-icon,
+        .theme-toggle-btn .moon-icon {
+            width: 1.5rem;
+            /* w-6 */
+            height: 1.5rem;
+            /* h-6 */
+            display: block;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex flex-col items-center light">
+
+    <!-- Message Modal (Replaces alerts) -->
+    <div id="messageModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="card rounded-3xl shadow-lg p-8 w-full max-w-sm text-center">
+            <h2 id="messageTitle" class="text-2xl font-bold mb-4 section-heading"></h2>
+            <p id="messageText" class="mb-4"></p>
+            <button id="closeMessageModal"
+                class="w-full bg-blue-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-600 transition duration-300">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- PDF Viewer Modal -->
+    <div id="pdfViewerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-gray-900 card rounded-3xl shadow-lg p-4 w-11/12 max-w-4xl h-5/6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold section-heading">عرض النتيجة</h2>
+                <button id="closePdfViewerModal" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                        stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <iframe id="pdfViewerFrame" class="w-full h-[calc(100%-4rem)] rounded-xl" frameborder="0"></iframe>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="card rounded-3xl shadow-lg p-8 w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold mb-4 section-heading">الدخول كطبيب أو فني</h2>
+            <form id="loginForm" class="space-y-4">
+                <input type="password" id="loginCode" placeholder="أدخل كود الدخول" required
+                    class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                <button type="submit"
+                    class="w-full bg-blue-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-600 transition duration-300">دخول</button>
+            </form>
+            <p class="mt-4 text-sm text-gray-500">للمرضى، لا تحتاج لإدخال كود. انقر في أي مكان خارج هذه النافذة
+                للمتابعة.</p>
+        </div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="w-full header p-4 rounded-b-3xl flex justify-between items-center relative">
+        <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
+            <h1 class="text-2xl md:text-3xl font-bold section-heading">معمل الصياد</h1>
+            <nav class="hidden md:flex space-x-4 space-x-reverse text-lg font-semibold">
+                <a href="#patient-section" class="hover:text-blue-600 transition duration-300">المرضى</a>
+                <a href="#doctor-section" class="hover:text-blue-600 transition duration-300">الأطباء</a>
+            </nav>
+        </div>
+        <!-- Theme Toggle Button -->
+        <button id="themeToggle" class="absolute left-4 top-1/2 -translate-y-1/2 theme-toggle-btn">
+            <!-- Sun Icon for Light Mode -->
+            <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-6 h-6 text-yellow-500 hidden">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 3v2.25m6.364.364-1.591 1.591M21 12h-2.25m.364 6.364-1.591-1.591M12 18.75V21m-4.636-.364 1.591-1.591M3 12H5.25m-.364-4.636 1.591 1.591M12 12a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" />
+            </svg>
+            <!-- Moon Icon for Dark Mode -->
+            <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-6 h-6 text-gray-400">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 10.5a9.75 9.75 0 0 0 10.5 9.75c1.33 0 2.597-.266 3.752-.748ZM12 10.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z" />
+            </svg>
+        </button>
+    </header>
+
+    <main class="w-full max-w-7xl px-4 py-8 flex-grow">
+        <!-- User ID Display -->
+        <div
+            class="p-4 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 rounded-xl shadow-inner mb-8 text-center">
+            <p class="font-bold">كود المريض الخاص بك:</p>
+            <p id="userIdDisplay" class="text-lg font-mono break-all">جاري التحميل...</p>
+        </div>
+
+        <!-- Patient Section (Always visible) -->
+        <section id="patient-section" class="card rounded-3xl p-8 shadow-lg mb-8">
+            <h3 class="text-3xl md:text-4xl font-bold text-center mb-6 section-heading">قسم المرضى</h3>
+            <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md mb-8">
+                <h4 class="text-2xl font-bold mb-4 sub-heading">طلب تحليل أو استفسار جديد</h4>
+                <form id="requestForm" class="space-y-4">
+                    <input type="text" id="patientName" placeholder="اسم المريض" required
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                    <textarea id="requestDetails" placeholder="تفاصيل الطلب أو الاستفسار" rows="4" required
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current"></textarea>
+                    <button type="submit"
+                        class="w-full bg-blue-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-600 transition duration-300">إرسال
+                        الطلب</button>
+                </form>
+                <div id="requestMessage" class="mt-4 text-center hidden p-3 rounded-xl"></div>
+            </div>
+
+            <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md mb-8">
+                <h4 class="text-2xl font-bold mb-4 sub-heading">حجز موعد</h4>
+                <form id="appointmentForm" class="space-y-4">
+                    <input type="text" id="appointmentName" placeholder="اسم المريض" required
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                    <textarea id="appointmentReason" placeholder="سبب حجز الموعد (مثلاً: تحليل شامل)" rows="2" required
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current"></textarea>
+                    <input type="datetime-local" id="appointmentDateTime" required
+                        class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                    <button type="submit"
+                        class="w-full bg-yellow-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-yellow-600 transition duration-300">حجز
+                        الموعد</button>
+                </form>
+                <div id="appointmentMessage" class="mt-4 text-center hidden p-3 rounded-xl"></div>
+            </div>
+
+            <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md">
+                <h4 class="text-2xl font-bold mb-4 sub-heading">الردود والنتائج</h4>
+                <div id="myResults" class="space-y-4">
+                    <p class="text-center text-gray-500">جاري تحميل الردود والنتائج...</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="my-10 border-gray-300 dark:border-gray-700">
+
+        <!-- Role-based sections (initially hidden) -->
+        <div id="adminSections" class="hidden">
+            <!-- Doctor Section -->
+            <section id="doctor-section" class="card rounded-3xl p-8 shadow-lg mb-8">
+                <h3 class="text-3xl md:text-4xl font-bold text-center mb-6 section-heading">قسم الأطباء</h3>
+
+                <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md mb-8">
+                    <h4 class="text-2xl font-bold mb-4 sub-heading">رفع نتيجة تحليل</h4>
+                    <form id="uploadForm" class="space-y-4">
+                        <input type="text" id="uploadPatientId" placeholder="كود المريض (UserId)" required
+                            class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                        <input type="text" id="testName" placeholder="اسم التحليل" required
+                            class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                        <input type="file" id="uploadFile" accept=".pdf" required
+                            class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current cursor-pointer">
+                        <button type="submit"
+                            class="w-full bg-blue-500 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-600 transition duration-300 flex items-center justify-center space-x-2 space-x-reverse">
+                            <span>رفع النتيجة</span>
+                            <div id="uploadLoader" class="loader hidden"></div>
+                        </button>
+                    </form>
+                    <div id="uploadMessage" class="mt-4 text-center hidden p-3 rounded-xl"></div>
+                </div>
+
+                <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md mb-8">
+                    <h4 class="text-2xl font-bold mb-4 sub-heading">طلبات واستفسارات المرضى</h4>
+                    <div class="flex items-center space-x-2 space-x-reverse mb-4">
+                        <input type="text" id="requestSearchInput" placeholder="بحث بكود المريض..."
+                            class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                        <button id="clearRequestSearch"
+                            class="p-3 rounded-xl bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <ul id="requestsList" class="space-y-4">
+                        <p class="text-center text-gray-500">جاري تحميل الطلبات...</p>
+                    </ul>
+                </div>
+
+                <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md">
+                    <h4 class="text-2xl font-bold mb-4 sub-heading">طلبات حجز المواعيد</h4>
+                    <div class="flex items-center space-x-2 space-x-reverse mb-4">
+                        <input type="text" id="appointmentSearchInput" placeholder="بحث بكود المريض..."
+                            class="w-full p-3 rounded-xl border border-gray-300 bg-transparent text-current">
+                        <button id="clearAppointmentSearch"
+                            class="p-3 rounded-xl bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <ul id="appointmentsList" class="space-y-4">
+                        <p class="text-center text-gray-500">جاري تحميل طلبات المواعيد...</p>
+                    </ul>
+                </div>
+            </section>
+
+            <hr class="my-10 border-gray-300 dark:border-gray-700">
+
+            <!-- Analytics Section -->
+            <section id="analytics-section" class="card rounded-3xl p-8 shadow-lg mb-8">
+                <h3 class="text-3xl md:text-4xl font-bold text-center mb-6 section-heading">إحصائيات وتقارير المختبر
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md">
+                        <h4 class="text-xl font-bold mb-4 sub-heading">إجمالي الطلبات (الشهر الحالي)</h4>
+                        <canvas id="requestsChart"></canvas>
+                        <p class="mt-4 text-center text-gray-500 text-sm">يتم تحديث البيانات لحظياً.</p>
+                    </div>
+                    <div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md">
+                        <h4 class="text-xl font-bold mb-4 sub-heading">إجمالي المواعيد (الشهر الحالي)</h4>
+                        <canvas id="appointmentsChart"></canvas>
+                        <p class="mt-4 text-center text-gray-500 text-sm">يتم تحديث البيانات لحظياً.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Facebook Posts Section -->
+        <section id="facebook" class="card rounded-3xl p-8 md:p-12 shadow-lg mb-8">
+            <h3 class="text-3xl md:text-4xl font-bold text-center mb-6 section-heading">آخر منشوراتنا على فيسبوك</h3>
+            <div class="flex justify-center">
+                <div id="fb-root"></div>
+                <script async defer crossorigin="anonymous"
+                    src="https://connect.facebook.net/ar_AR/sdk.js#xfbml=1&version=v19.0&appId=YOUR_APP_ID"
+                    nonce="F48y84vR"></script>
+                <div class="fb-page" data-href="https://www.facebook.com/profile.php?id=100068031866007"
+                    data-tabs="timeline" data-width="500" data-height="600" data-small-header="false"
+                    data-adapt-container-width="true" data-hide-cover="false" data-show-facepile="false">
+                    <blockquote cite="https://www.facebook.com/profile.php?id=100068031866007"
+                        class="fb-xfbml-parse-ignore">
+                        <a href="https://www.facebook.com/profile.php?id=100068031866007">معمل الصياد للتحاليل
+                            الطبية</a>
+                    </blockquote>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="w-full bg-gray-800 text-white p-6 text-center rounded-t-3xl shadow-inner">
+        <p class="text-lg font-bold mb-2">معمل الصياد للتحاليل الطبية</p>
+        <p class="text-sm">📍 كوم الأمير – أعلى صيدلية دكتوره عليا الغالي</p>
+        <p class="text-sm">📞 +201153488808</p>
+        <p class="text-xs mt-4">&copy; 2024 جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <!-- JavaScript code for Firebase logic -->
+    <script type="module">
+        /*
+            إصلاحات أهم نقاط الأخطاء:
+            1) استيراد setLogLevel من firebase-app (ليست من firestore).
+            2) التهيئة الآن آمنة: إذا لم تتوفر إعدادات firebase (firebaseConfig) لن نحاول استدعاء getAuth/onAuthStateChanged — هذا يمنع الأخطاء مثل "auth is not a function".
+            3) أي استدعاء لميزات Firebase محمي بواسطة فحص وجود auth/db/storage.
+            4) عرض رسالة واضحة للمطور/المستخدم إن كانت إعدادات Firebase غير مهيأة.
+        */
+
+        // Firebase modular SDK (CDN modules)
+        import { initializeApp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc as docRefFn, deleteDoc, updateDoc, getDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // Global variables provided by the environment (optional)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // If the embedding environment doesn't provide __firebase_config, use a safe
+        // default provided by the user. This keeps the existing parsing logic below.
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        let firebaseConfigRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : {
+            apiKey: "AIzaSyCFxwTOAo0ePybhtflus_QSbF_Hswd82sU",
+            authDomain: "labmanagementsystem-5832c.firebaseapp.com",
+            databaseURL: "https://labmanagementsystem-5832c-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "labmanagementsystem-5832c",
+            storageBucket: "labmanagementsystem-5832c.firebasestorage.app",
+            messagingSenderId: "6234304968",
+            appId: "1:6234304968:web:4888d08657b8fd5fc350fd",
+            measurementId: "G-L8N1CVLH3J"
+        };
+
+        // If __firebase_config is a JSON string (common), try parse safely
+        let firebaseConfig = null;
+        try {
+            if (typeof firebaseConfigRaw === 'string' && firebaseConfigRaw.trim().length) firebaseConfig = JSON.parse(firebaseConfigRaw);
+            else if (typeof firebaseConfigRaw === 'object' && firebaseConfigRaw !== null) firebaseConfig = firebaseConfigRaw;
+            else firebaseConfig = null;
+        } catch (e) {
+            console.error('Could not parse __firebase_config:', e);
+            firebaseConfig = null;
+        }
+
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Local handles for firebase services (may remain null if config missing)
+        let app = null;
+        let auth = null;
+        let db = null;
+        let storage = null;
+
+        // UI references
+        const loginModal = document.getElementById('loginModal');
+        const messageModal = document.getElementById('messageModal');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        const closeMessageModalBtn = document.getElementById('closeMessageModal');
+
+        const pdfViewerModal = document.getElementById('pdfViewerModal');
+        const pdfViewerFrame = document.getElementById('pdfViewerFrame');
+        const closePdfViewerModalBtn = document.getElementById('closePdfViewerModal');
+
+        // Theme Toggle Logic
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        // Check for saved theme preference
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            document.body.classList.remove('light', 'dark');
+            document.body.classList.add(savedTheme);
+            if (savedTheme === 'dark') {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (document.body.classList.contains('light')) {
+                document.body.classList.remove('light');
+                document.body.classList.add('dark');
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark');
+                document.body.classList.add('light');
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // Function to show custom message modal
+        function showMessage(title, text) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            messageModal.classList.remove('hidden');
+        }
+
+        closeMessageModalBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+
+        // Function to open PDF viewer modal
+        function openPdfViewer(url) {
+            pdfViewerFrame.src = url;
+            pdfViewerModal.classList.remove('hidden');
+        }
+
+        // Function to close PDF viewer modal
+        closePdfViewerModalBtn.addEventListener('click', () => {
+            pdfViewerModal.classList.add('hidden');
+            pdfViewerFrame.src = ''; // Clear the iframe source
+        });
+
+        // Show/hide sections based on role
+        function showSections(role) {
+            // hide everything by default
+            const patientSection = document.getElementById('patient-section');
+            const adminSections = document.getElementById('adminSections');
+            if (patientSection) patientSection.classList.add('hidden');
+            if (adminSections) adminSections.classList.add('hidden');
+            loginModal.classList.add('hidden');
+
+            // hide patient auth modal when switching roles
+            try { document.getElementById('patientAuthModal')?.classList.add('hidden'); } catch (e) { /* ignore */ }
+
+            if (role === 'doctor' || role === 'technician') {
+                // show admin only
+                if (adminSections) adminSections.classList.remove('hidden');
+                // Hide Facebook/public posts for admin view
+                const fb = document.getElementById('facebook');
+                if (fb) fb.classList.add('hidden');
+            } else {
+                // show patient view
+                if (patientSection) patientSection.classList.remove('hidden');
+                const fb = document.getElementById('facebook');
+                if (fb) fb.classList.remove('hidden');
+            }
+
+            // Also hide patient registration/login controls for admin roles
+            try {
+                const shouldHidePatientAuth = (role === 'doctor' || role === 'technician');
+                const regBtn = document.getElementById('registerBtn');
+                const loginBtn = document.getElementById('loginBtn');
+                const regInputs = ['regName', 'regEmail', 'regPassword', 'loginEmail', 'loginPassword'];
+                if (regBtn) regBtn.classList.toggle('hidden', shouldHidePatientAuth);
+                if (loginBtn) loginBtn.classList.toggle('hidden', shouldHidePatientAuth);
+                regInputs.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = shouldHidePatientAuth; });
+            } catch (e) { /* ignore */ }
+        }
+
+        // Open patient auth modal only for patients
+        document.getElementById('userIdDisplay').addEventListener('click', () => {
+            if (userRole && (userRole === 'doctor' || userRole === 'technician')) return; // don't open for admin roles
+            const modal = document.getElementById('patientAuthModal');
+            if (modal) modal.classList.remove('hidden');
+        });
+
+        // Handle login form submission (local simple role-login)
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const loginCode = document.getElementById('loginCode').value.trim();
+            if (loginCode === 'DOC2024') {
+                userRole = 'doctor';
+                showSections(userRole);
+            } else if (loginCode === 'TECH2024') {
+                userRole = 'technician';
+                showSections(userRole);
+            } else {
+                showMessage('خطأ في الدخول', 'كود الدخول غير صحيح.');
+            }
+        });
+
+        // Hide login modal for patients on click outside
+        loginModal.addEventListener('click', (e) => {
+            if (e.target.id === 'loginModal') {
+                showSections('patient');
+            }
+        });
+
+        // Initial state variables
+        let userId = null;
+        let userRole = 'patient';
+        let allRequests = [];
+        let allAppointments = [];
+
+        // Initialize Firebase safely
+        function initFirebaseSafe() {
+            if (!firebaseConfig || typeof firebaseConfig !== 'object' || Object.keys(firebaseConfig).length === 0) {
+                console.warn('Firebase not configured. Set __firebase_config with your firebase config.');
+                showMessage('تنبيه: Firebase غير مهيأ', 'لم يتم تهيئة Firebase. بعض الميزات (رفع النتائج، إشعارات حقيقية، تخزين الملفات) لن تعمل حتى تضعي إعدادات Firebase.');
+                // keep app/auth/db/storage null so we don't call firebase functions
+                return false;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                // set log level if available
+                try { if (typeof setLogLevel === 'function') setLogLevel('debug'); } catch (e) { /* ignore */ }
+                auth = getAuth(app);
+                db = getFirestore(app);
+                storage = getStorage(app);
+                return true;
+            } catch (e) {
+                console.error('Firebase init error', e);
+                showMessage('خطأ في تهيئة Firebase', e.message || String(e));
+                return false;
+            }
+        }
+
+        const firebaseReady = initFirebaseSafe();
+
+        // Request permission for browser notifications (non-blocking)
+        async function ensureNotificationPermission() {
+            try {
+                if (!('Notification' in window)) return false;
+                if (Notification.permission === 'granted') return true;
+                if (Notification.permission !== 'denied') {
+                    const perm = await Notification.requestPermission();
+                    return perm === 'granted';
+                }
+                return false;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function showBrowserNotification(title, body) {
+            try {
+                if (Notification.permission === 'granted') {
+                    new Notification(title, { body });
+                }
+            } catch (e) { console.warn('Notification error', e); }
+        }
+
+        // If firebase is ready, register auth listener, otherwise show limited experience
+        if (firebaseReady && auth && typeof onAuthStateChanged === 'function') {
+            onAuthStateChanged(auth, async (user) => {
+                try {
+                    if (user) {
+                        userId = user.uid;
+                    } else {
+                        if (initialAuthToken && typeof signInWithCustomToken === 'function') {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                            userId = auth.currentUser ? auth.currentUser.uid : null;
+                        } else if (typeof signInAnonymously === 'function') {
+                            await signInAnonymously(auth);
+                            userId = auth.currentUser ? auth.currentUser.uid : null;
+                        }
+                    }
+                    if (userId) document.getElementById('userIdDisplay').textContent = userId;
+                    setupFirestoreListeners();
+                } catch (error) {
+                    console.error("Error with authentication: ", error);
+                    document.getElementById('userIdDisplay').textContent = 'حدث خطأ في المصادقة.';
+                }
+            });
+        } else {
+            // Firebase not ready: use local-only (mock) behavior for development
+            console.warn('Firebase not initialized — running in local/mock mode');
+            document.getElementById('userIdDisplay').textContent = 'غير متصل بـ Firebase (وضع محلي)';
+            setupLocalListeners();
+        }
+
+        // --- Firestore listeners (if DB available) ---
+        async function setupFirestoreListeners() {
+            if (!db) return setupLocalListeners();
+
+            try {
+                // Public requests listener
+                const publicPathRequests = `artifacts/${appId}/public/data/lab_requests`;
+                const requestsCol = collection(db, publicPathRequests);
+                onSnapshot(requestsCol, snap => {
+                    // detect added documents and notify doctor/admin
+                    snap.docChanges().forEach(change => {
+                        if (change.type === 'added') {
+                            const d = change.doc.data();
+                            showBrowserNotification('طلب جديد من مريض', `${d.patientName || 'مريض'}: ${d.requestDetails?.slice(0, 100) || ''}`);
+                            showMessage('طلب جديد', `${d.patientName || ''}: ${d.requestDetails?.slice(0, 200) || ''}`);
+                        }
+                    });
+                    allRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderFilteredRequests(document.getElementById('requestSearchInput')?.value || '');
+                    updateAnalyticsCharts();
+                }, err => console.error('requests snapshot error', err));
+
+                // Public appointments listener
+                const publicPathAppointments = `artifacts/${appId}/public/data/appointments`;
+                const appointmentsCol = collection(db, publicPathAppointments);
+                onSnapshot(appointmentsCol, snap => {
+                    snap.docChanges().forEach(change => {
+                        if (change.type === 'added') {
+                            const d = change.doc.data();
+                            showBrowserNotification('حجز موعد جديد', `${d.appointmentName || 'مريض'} — ${new Date(d.appointmentDateTime).toLocaleString('ar-EG')}`);
+                            showMessage('حجز جديد', `${d.appointmentName || ''} — ${new Date(d.appointmentDateTime).toLocaleString('ar-EG')}`);
+                        }
+                    });
+                    allAppointments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderFilteredAppointments(document.getElementById('appointmentSearchInput')?.value || '');
+                    updateAnalyticsCharts();
+                }, err => console.error('appointments snapshot error', err));
+
+                // Patient private results listener (if userId known)
+                if (userId) {
+                    const privatePath = `artifacts/${appId}/users/${userId}/lab_results`;
+                    const privateCol = collection(db, privatePath);
+                    onSnapshot(privateCol, snap => {
+                        const resultsEl = document.getElementById('myResults');
+                        // notify patient about newly added results
+                        snap.docChanges().forEach(change => {
+                            if (change.type === 'added') {
+                                const data = change.doc.data();
+                                showBrowserNotification('وصلت نتيجة جديدة', `${data.type || 'نتيجة'} — افتح لعرض الملف`);
+                                showMessage('وصلت نتيجة جديدة', `${data.type || ''} — تحقق من صفحة الردود والنتائج`);
+                            }
+                        });
+
+                        resultsEl.innerHTML = '';
+                        if (snap.empty) {
+                            resultsEl.innerHTML = '<p class="text-center text-gray-500">لا توجد نتائج حتى الآن.</p>';
+                        } else {
+                            snap.docs.forEach(d => {
+                                const data = d.data();
+                                const div = document.createElement('div');
+                                div.className = 'p-3 card rounded-xl shadow-md flex justify-between items-center';
+                                div.innerHTML = `
+                                    <div>
+                                        <p class="font-bold">${escapeHtml(data.type || 'نتيجة')}</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">${escapeHtml(data.notes || '')}</p>
+                                    </div>
+                                `;
+                                if (data.url) {
+                                    const button = document.createElement('button');
+                                    button.textContent = 'عرض الملف';
+                                    button.className = 'bg-blue-500 text-white py-2 px-4 rounded-xl hover:bg-blue-600 transition duration-300';
+                                    button.onclick = () => openPdfViewer(data.url, { patientUid: userId, docId: d.id });
+                                    div.appendChild(button);
+                                }
+                                resultsEl.appendChild(div);
+                            });
+                        }
+                    });
+                }
+
+            } catch (e) {
+                console.error('setupFirestoreListeners error', e);
+            }
+        }
+
+        // --- Local fallback listeners (when firebase not configured) ---
+        function setupLocalListeners() {
+            // load from localStorage
+            try {
+                allRequests = JSON.parse(localStorage.getItem('mock_allRequests') || '[]');
+                allAppointments = JSON.parse(localStorage.getItem('mock_allAppointments') || '[]');
+            } catch (e) {
+                allRequests = [];
+                allAppointments = [];
+            }
+            renderFilteredRequests('');
+            renderFilteredAppointments('');
+
+            // local results for patient (from LS)
+            const resultsEl = document.getElementById('myResults');
+            resultsEl.innerHTML = '<p class="text-center text-gray-500">في وضع محلي؛ لا توجد نتائج حقيقية بدون Firebase.</p>';
+        }
+
+        // --- Helper function to escape HTML ---
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // --- Render functions (requests/appointments) ---
+        function renderFilteredRequests(searchQuery) {
+            const requestsList = document.getElementById('requestsList');
+            if (!requestsList) return;
+            requestsList.innerHTML = '';
+            const filteredRequests = searchQuery
+                ? allRequests.filter(req => (req.userId || '').includes(searchQuery))
+                : allRequests;
+
+            if (filteredRequests.length === 0) {
+                requestsList.innerHTML = '<p class="text-center text-gray-500">لا توجد طلبات مطابقة.</p>';
+                return;
+            }
+
+            filteredRequests.forEach(data => {
+                const li = document.createElement('li');
+                li.className = 'p-4 card rounded-xl shadow-md mb-4';
+                li.innerHTML = `
+                    <p class="font-bold">اسم المريض: ${escapeHtml(data.patientName || '')}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">الطلب: ${escapeHtml(data.requestDetails || '')}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">كود المريض: ${escapeHtml(data.userId || '')}</p>
+                    <div class="mt-4">
+                        <form id="replyForm-${data.id}" class="space-y-2">
+                            <textarea name="replyText" placeholder="اكتب الرد هنا" rows="2" class="w-full p-2 rounded-lg border border-gray-300 bg-transparent text-current"></textarea>
+                            <button type="submit" class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-600 transition duration-300">إرسال الرد</button>
+                        </form>
+                        <button id="deleteRequest-${data.id}" class="w-full bg-red-500 text-white font-bold py-2 px-4 rounded-xl hover:bg-red-600 transition duration-300 mt-2">حذف الطلب</button>
+                    </div>
+                `;
+                requestsList.appendChild(li);
+
+                // Add event listeners for the newly created elements
+                li.querySelector(`#replyForm-${data.id}`).addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!db) {
+                        showMessage('خطأ', 'Firebase غير مهيأ.');
+                        return;
+                    }
+                    const replyText = e.target.replyText.value;
+                    const patientId = data.userId;
+                    const patientName = data.patientName;
+                    if (!patientId || !replyText) {
+                        showMessage('خطأ', 'يرجى ملء جميع الحقول.');
+                        return;
+                    }
+                    try {
+                        // Add reply to patient's private collection
+                        const privatePath = `artifacts/${appId}/users/${patientId}/lab_results`;
+                        await addDoc(collection(db, privatePath), {
+                            type: `رد على استفسار (${patientName})`,
+                            replyText: replyText,
+                            notes: `رد من الإدارة على استفسار: ${data.requestDetails}`,
+                            timestamp: serverTimestamp()
+                        });
+                        // Delete the public request document
+                        const publicPath = `artifacts/${appId}/public/data/lab_requests`;
+                        await deleteDoc(docRefFn(db, publicPath, data.id));
+                        showMessage('تم بنجاح', 'تم إرسال الرد وحذف الطلب.');
+                    } catch (error) {
+                        console.error('Error adding reply or deleting request:', error);
+                        showMessage('خطأ', 'فشل في إرسال الرد أو حذف الطلب.');
+                    }
+                });
+
+                li.querySelector(`#deleteRequest-${data.id}`).addEventListener('click', async () => {
+                    if (!db) {
+                        showMessage('خطأ', 'Firebase غير مهيأ.');
+                        return;
+                    }
+                    try {
+                        const publicPath = `artifacts/${appId}/public/data/lab_requests`;
+                        await deleteDoc(docRefFn(db, publicPath, data.id));
+                        showMessage('تم بنجاح', 'تم حذف الطلب.');
+                    } catch (error) {
+                        console.error('Error deleting request:', error);
+                        showMessage('خطأ', 'فشل في حذف الطلب.');
+                    }
+                });
+            });
+        }
+
+        function renderFilteredAppointments(searchQuery) {
+            const appointmentsList = document.getElementById('appointmentsList');
+            if (!appointmentsList) return;
+            appointmentsList.innerHTML = '';
+            const filteredAppointments = searchQuery
+                ? allAppointments.filter(app => (app.userId || '').includes(searchQuery))
+                : allAppointments;
+
+            if (filteredAppointments.length === 0) {
+                appointmentsList.innerHTML = '<p class="text-center text-gray-500">لا توجد مواعيد مطابقة.</p>';
+                return;
+            }
+
+            filteredAppointments.forEach(data => {
+                const li = document.createElement('li');
+                li.className = 'p-4 card rounded-xl shadow-md mb-4';
+                li.innerHTML = `
+                    <p class="font-bold">اسم المريض: ${escapeHtml(data.appointmentName || '')}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">السبب: ${escapeHtml(data.appointmentReason || '')}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">التاريخ: ${new Date(data.appointmentDateTime).toLocaleString('ar-EG', { dateStyle: 'long', timeStyle: 'short' })}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">كود المريض: ${escapeHtml(data.userId || '')}</p>
+                    <div class="mt-4">
+                        <button id="deleteAppointment-${data.id}" class="w-full bg-red-500 text-white font-bold py-2 px-4 rounded-xl hover:bg-red-600 transition duration-300">حذف الموعد</button>
+                    </div>
+                `;
+                appointmentsList.appendChild(li);
+
+                li.querySelector(`#deleteAppointment-${data.id}`).addEventListener('click', async () => {
+                    if (!db) {
+                        showMessage('خطأ', 'Firebase غير مهيأ.');
+                        return;
+                    }
+                    try {
+                        const publicPath = `artifacts/${appId}/public/data/appointments`;
+                        await deleteDoc(docRefFn(db, publicPath, data.id));
+                        showMessage('تم بنجاح', 'تم حذف الموعد.');
+                    } catch (error) {
+                        console.error('Error deleting appointment:', error);
+                        showMessage('خطأ', 'فشل في حذف الموعد.');
+                    }
+                });
+            });
+        }
+
+        // --- Chart.js Analytics ---
+        let requestsChart = null;
+        let appointmentsChart = null;
+
+        function updateAnalyticsCharts() {
+            // Get current month's data
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            const requestsThisMonth = allRequests.filter(req => {
+                const reqDate = new Date(req.timestamp);
+                return reqDate.getMonth() === currentMonth && reqDate.getFullYear() === currentYear;
+            });
+            const appointmentsThisMonth = allAppointments.filter(app => {
+                const appDate = new Date(app.appointmentDateTime);
+                return appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
+            });
+
+            // Count data by day
+            const requestsByDay = {};
+            requestsThisMonth.forEach(req => {
+                const day = new Date(req.timestamp).getDate();
+                requestsByDay[day] = (requestsByDay[day] || 0) + 1;
+            });
+
+            const appointmentsByDay = {};
+            appointmentsThisMonth.forEach(app => {
+                const day = new Date(app.appointmentDateTime).getDate();
+                appointmentsByDay[day] = (appointmentsByDay[day] || 0) + 1;
+            });
+
+            const labels = Array.from({ length: 31 }, (_, i) => i + 1);
+            const requestsData = labels.map(day => requestsByDay[day] || 0);
+            const appointmentsData = labels.map(day => appointmentsByDay[day] || 0);
+
+            // Initialize or update the requests chart
+            const requestsCtx = document.getElementById('requestsChart')?.getContext('2d');
+            if (requestsCtx) {
+                if (requestsChart) {
+                    requestsChart.data.labels = labels;
+                    requestsChart.data.datasets[0].data = requestsData;
+                    requestsChart.update();
+                } else {
+                    requestsChart = new Chart(requestsCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'عدد الطلبات',
+                                data: requestsData,
+                                backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                                borderColor: 'rgb(59, 130, 246)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false },
+                                title: { display: true, text: 'إجمالي الطلبات', font: { size: 16 } }
+                            },
+                            scales: {
+                                y: { beginAtZero: true },
+                                x: { title: { display: true, text: 'يوم من الشهر', font: { size: 12 } } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Initialize or update the appointments chart
+            const appointmentsCtx = document.getElementById('appointmentsChart')?.getContext('2d');
+            if (appointmentsCtx) {
+                if (appointmentsChart) {
+                    appointmentsChart.data.labels = labels;
+                    appointmentsChart.data.datasets[0].data = appointmentsData;
+                    appointmentsChart.update();
+                } else {
+                    appointmentsChart = new Chart(appointmentsCtx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'عدد المواعيد',
+                                data: appointmentsData,
+                                borderColor: 'rgb(245, 158, 11)',
+                                tension: 0.1,
+                                borderWidth: 2,
+                                fill: true,
+                                backgroundColor: 'rgba(245, 158, 11, 0.2)',
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false },
+                                title: { display: true, text: 'إجمالي المواعيد', font: { size: 16 } }
+                            },
+                            scales: {
+                                y: { beginAtZero: true },
+                                x: { title: { display: true, text: 'يوم من الشهر', font: { size: 12 } } }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // --- Event Listeners for Forms ---
+
+        // Patient Request Form
+        document.getElementById('requestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const patientName = document.getElementById('patientName').value.trim();
+            const requestDetails = document.getElementById('requestDetails').value.trim();
+            const requestMessage = document.getElementById('requestMessage');
+
+            if (!db || !userId) {
+                showMessage('خطأ', 'خدمات Firebase غير متوفرة.');
+                return;
+            }
+            if (!patientName || !requestDetails) {
+                requestMessage.textContent = 'يرجى ملء جميع الحقول.';
+                requestMessage.classList.add('text-red-500', 'bg-red-100');
+                requestMessage.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const requestsRef = collection(db, `artifacts/${appId}/public/data/lab_requests`);
+                await addDoc(requestsRef, {
+                    patientName,
+                    requestDetails,
+                    userId,
+                    timestamp: serverTimestamp()
+                });
+                requestMessage.textContent = 'تم إرسال طلبك بنجاح!';
+                requestMessage.classList.add('text-green-500', 'bg-green-100');
+                requestMessage.classList.remove('hidden', 'text-red-500', 'bg-red-100');
+                document.getElementById('requestForm').reset();
+            } catch (error) {
+                console.error("Error adding request: ", error);
+                requestMessage.textContent = 'حدث خطأ أثناء إرسال طلبك.';
+                requestMessage.classList.add('text-red-500', 'bg-red-100');
+                requestMessage.classList.remove('hidden', 'text-green-500', 'bg-green-100');
+            }
+        });
+
+        // Patient Appointment Form
+        document.getElementById('appointmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const appointmentName = document.getElementById('appointmentName').value.trim();
+            const appointmentReason = document.getElementById('appointmentReason').value.trim();
+            const appointmentDateTime = document.getElementById('appointmentDateTime').value;
+            const appointmentMessage = document.getElementById('appointmentMessage');
+
+            if (!db || !userId) {
+                showMessage('خطأ', 'خدمات Firebase غير متوفرة.');
+                return;
+            }
+            if (!appointmentName || !appointmentReason || !appointmentDateTime) {
+                appointmentMessage.textContent = 'يرجى ملء جميع الحقول.';
+                appointmentMessage.classList.add('text-red-500', 'bg-red-100');
+                appointmentMessage.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const appointmentsRef = collection(db, `artifacts/${appId}/public/data/appointments`);
+                await addDoc(appointmentsRef, {
+                    appointmentName,
+                    appointmentReason,
+                    appointmentDateTime: new Date(appointmentDateTime).getTime(),
+                    userId,
+                    timestamp: serverTimestamp()
+                });
+                appointmentMessage.textContent = 'تم حجز موعدك بنجاح!';
+                appointmentMessage.classList.add('text-green-500', 'bg-green-100');
+                appointmentMessage.classList.remove('hidden', 'text-red-500', 'bg-red-100');
+                document.getElementById('appointmentForm').reset();
+            } catch (error) {
+                console.error("Error adding appointment: ", error);
+                appointmentMessage.textContent = 'حدث خطأ أثناء حجز الموعد.';
+                appointmentMessage.classList.add('text-red-500', 'bg-red-100');
+                appointmentMessage.classList.remove('hidden', 'text-green-500', 'bg-green-100');
+            }
+        });
+
+        // Doctor Upload Form
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const uploadPatientId = document.getElementById('uploadPatientId').value.trim();
+            const testName = document.getElementById('testName').value.trim();
+            const uploadFile = document.getElementById('uploadFile').files[0];
+            const uploadMessage = document.getElementById('uploadMessage');
+            const uploadLoader = document.getElementById('uploadLoader');
+
+            if (!db || !storage || !uploadPatientId || !testName || !uploadFile) {
+                showMessage('خطأ', 'يرجى ملء جميع الحقول واختيار ملف.');
+                return;
+            }
+
+            uploadLoader.classList.remove('hidden');
+            uploadMessage.classList.add('hidden');
+
+            try {
+                const filePath = `lab_results/${uploadPatientId}/${Date.now()}_${uploadFile.name}`;
+                const fileRef = storageRef(storage, filePath);
+                await uploadBytes(fileRef, uploadFile);
+                const fileUrl = await getDownloadURL(fileRef);
+
+                const patientResultsRef = collection(db, `artifacts/${appId}/users/${uploadPatientId}/lab_results`);
+                await addDoc(patientResultsRef, {
+                    type: `نتيجة تحليل ${testName}`,
+                    url: fileUrl,
+                    notes: `ملف نتيجة التحليل: ${testName}`,
+                    timestamp: serverTimestamp()
+                });
+
+                uploadLoader.classList.add('hidden');
+                uploadMessage.textContent = 'تم رفع النتيجة بنجاح!';
+                uploadMessage.classList.add('text-green-500', 'bg-green-100');
+                uploadMessage.classList.remove('hidden');
+                document.getElementById('uploadForm').reset();
+            } catch (error) {
+                console.error("Error uploading file:", error);
+                uploadLoader.classList.add('hidden');
+                uploadMessage.textContent = `فشل في رفع النتيجة: ${error.message}`;
+                uploadMessage.classList.add('text-red-500', 'bg-red-100');
+                uploadMessage.classList.remove('hidden');
+            }
+        });
+
+        // --- Search/Filter Logic ---
+        document.getElementById('requestSearchInput').addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            renderFilteredRequests(query);
+        });
+
+        document.getElementById('clearRequestSearch').addEventListener('click', () => {
+            document.getElementById('requestSearchInput').value = '';
+            renderFilteredRequests('');
+        });
+
+        document.getElementById('appointmentSearchInput').addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            renderFilteredAppointments(query);
+        });
+
+        document.getElementById('clearAppointmentSearch').addEventListener('click', () => {
+            document.getElementById('appointmentSearchInput').value = '';
+            renderFilteredAppointments('');
+        });
+
+    </script>
+</body>
+
+</html>
